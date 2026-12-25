@@ -14,6 +14,7 @@ from pathlib import Path
 
 import httpx
 
+from ..media import digest_file
 from ..server import Service
 from .scoring import score
 
@@ -41,7 +42,7 @@ def load_manifest(path: Path) -> tuple[dict, list[dict]]:
         source = (path.parent / case["path"]).resolve(strict=True)
         if not source.is_relative_to(path.parent.resolve()) or not source.is_file():
             raise ValueError("Benchmark media must be regular files inside the manifest directory")
-        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        digest = digest_file(source)
         if case.get("sha256") and case["sha256"] != digest:
             raise ValueError(f"Media hash mismatch: {case['id']}")
         case.update(path=str(source), sha256=digest)

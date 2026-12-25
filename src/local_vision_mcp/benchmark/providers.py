@@ -101,7 +101,7 @@ def parse_events(backend, output):
 def prepared_images(case):
     """Match the Service's default resize/crop and video frame sampling."""
     path, request = Path(case["path"]), case.get("request", {})
-    if hashlib.sha256(path.read_bytes()).hexdigest() != case["sha256"]:
+    if media.digest_file(path) != case["sha256"]:
         raise ValueError("Media changed since manifest validation")
     if case["kind"] == "image":
         data, coverage = media.image_bytes(path, request.get("crop"), max_edge=1536)
