@@ -1,3 +1,4 @@
+import hashlib
 import json
 
 import pytest
@@ -35,6 +36,38 @@ def test_fixtures_reproducible_and_media_hashes_enforced(tmp_path):
     Path(a[0]["path"]).write_bytes(b"changed")
     with pytest.raises(ValueError, match="hash mismatch"):
         runner.load_manifest(first)
+
+
+def test_manifest_checks_media_past_the_first_read_buffer(tmp_path):
+    source = tmp_path / "recording.mov"
+    payload = b"x" * (1024 * 1024) + b"tail"
+    source.write_bytes(payload)
+    manifest = tmp_path / "manifest.json"
+    digest = hashlib.sha256(payload).hexdigest()
+    manifest.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "cases": [
+                    {
+                        "id": "recording",
+                        "kind": "video",
+                        "path": source.name,
+                        "sha256": digest,
+                        "rubric": {"expected": {"color": "red"}},
+                    }
+                ],
+            }
+        )
+    )
+
+    _, cases = runner.load_manifest(manifest)
+    assert cases[0]["sha256"] == digest
+
+    with source.open("ab") as output:
+        output.write(b"changed")
+    with pytest.raises(ValueError, match="hash mismatch"):
+        runner.load_manifest(manifest)
 
 
 def test_benchmark_records_errors_and_scores_without_leaking_answers(tmp_path, monkeypatch):

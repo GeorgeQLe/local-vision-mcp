@@ -19,6 +19,7 @@ from agentic_mcp_foundation.transport import SharedClient, serve
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import media
+from .media import digest_file
 
 
 class MediaRequest(BaseModel):
@@ -32,14 +33,6 @@ class MediaRequest(BaseModel):
     frames: int = Field(default=6, ge=1, le=12)
     include_audio: bool = False
     crop: list[int] | None = None
-
-
-def digest_file(path):
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        while block := source.read(1024 * 1024):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 @lru_cache(maxsize=1)

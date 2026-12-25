@@ -1,5 +1,6 @@
 """Bounded local media decoding; URLs are intentionally not accepted."""
 
+import hashlib
 import io
 import json
 import math
@@ -16,6 +17,15 @@ def local_file(value: str, roots: tuple[Path, ...]) -> Path:
     if not path.is_file() or path.stat().st_size > 2 * 1024**3:
         raise ValueError("Expected a regular file of at most 2 GiB")
     return path
+
+
+def digest_file(path: Path) -> str:
+    """Hash media without allocating a buffer the size of the input file."""
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        while block := source.read(1024 * 1024):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def run(args: list[str]) -> bytes:
